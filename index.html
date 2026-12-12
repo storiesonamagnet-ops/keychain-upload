@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2dbda">
+<title>Stories on a Magnet | Custom Circular Photo Keychains</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+<style>
+  :root {
+    --pink: #e8b1af;
+    --pink-light: #f2dbda;
+    --sage: #c2d2c1;
+    --sage-light: #ccdecc;
+    --slate: #515262;
+    --slate-dark: #3f404e;
+    --white: #ffffff;
+    --danger: #b5544f;
+    --radius: 22px;
+    --shadow: 0 10px 30px rgba(81, 82, 98, 0.12);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Quicksand", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-weight: 500;
+    color: var(--slate);
+    background: linear-gradient(180deg, var(--pink-light) 0%, #fbf3f2 55%, var(--sage-light) 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  img { max-width: 100%; }
+  button, input { font-family: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+  .hidden { display: none !important; }
+
+  .app { width: 100%; max-width: 720px; margin: 0 auto; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    border: none; border-radius: 999px; font-weight: 700; font-size: 1.05rem;
+    padding: 14px 26px; min-height: 52px; line-height: 1.2;
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease, opacity .12s ease;
+    text-align: center;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  .btn-primary { background: var(--slate); color: var(--white); box-shadow: 0 8px 20px rgba(81, 82, 98, 0.28); }
+  .btn-primary:hover { background: var(--slate-dark); }
+  .btn-secondary { background: var(--white); color: var(--slate); border: 2px solid var(--sage); }
+  .btn-pink { background: var(--pink); color: var(--slate); box-shadow: 0 8px 20px rgba(232, 177, 175, 0.45); }
+  .btn-lg { width: 100%; font-size: 1.25rem; min-height: 64px; padding: 18px 28px; }
+  .btn-sm { font-size: 0.95rem; min-height: 44px; padding: 10px 16px; }
+  .btn svg { width: 22px; height: 22px; flex: none; }
+
+  /* ---------- Step 1: Home ---------- */
+  #home {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding-top: max(28px, env(safe-area-inset-top)); min-height: 100vh; min-height: 100dvh; justify-content: center;
+  }
+  .home-logo { width: clamp(170px, 52vw, 210px); height: auto; display: block; margin: 0 auto 6px; }
+  .home-title { font-size: clamp(1.35rem, 5.5vw, 1.7rem); font-weight: 700; margin: 10px 0 4px; letter-spacing: 0.2px; }
+  .home-sub { font-size: 1.02rem; margin: 0 0 30px; opacity: 0.85; }
+  .home-actions { width: 100%; max-width: 380px; }
+  .helper { font-size: 0.92rem; margin: 14px 0 0; opacity: 0.75; }
+  .home-steps {
+    display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 42px; width: 100%;
+  }
+  .home-steps span {
+    background: rgba(255,255,255,0.6); border-radius: 999px; padding: 8px 14px; font-size: 0.85rem; font-weight: 600;
+  }
+
+  /* ---------- Step 2: Preview ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 10px;
+    padding: calc(10px + env(safe-area-inset-top)) 0 10px;
+    background: linear-gradient(180deg, var(--pink-light) 70%, rgba(242, 219, 218, 0));
+  }
+  .topbar img { width: 52px; height: 52px; object-fit: contain; flex: none; }
+  .topbar .titles { flex: 1; min-width: 0; }
+  .topbar h1 { font-size: 1.1rem; margin: 0; font-weight: 700; }
+  .badge {
+    display: inline-block; margin-top: 3px; background: var(--sage); color: var(--slate);
+    font-size: 0.8rem; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+  }
+  .topbar .btn { flex: none; background: var(--white); border: 2px solid var(--pink); }
+
+  .preview-hint { text-align: center; font-size: 0.92rem; opacity: 0.8; margin: 6px 0 14px; }
+
+  .grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+  }
+  @media (min-width: 600px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .card {
+    background: rgba(255,255,255,0.75); border-radius: var(--radius); padding: 14px 10px 12px;
+    box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; min-width: 0;
+  }
+  .circle-wrap {
+    position: relative; width: 100%; max-width: 190px; aspect-ratio: 1 / 1; border-radius: 50%;
+    padding: 5px; background: linear-gradient(145deg, #ffffff, #e9e4e3);
+    box-shadow: 0 6px 16px rgba(81, 82, 98, 0.22), inset 0 0 0 2px rgba(81,82,98,0.08);
+  }
+  .circle-wrap::before { /* little keychain loop hint */
+    content: ""; position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+    width: 22px; height: 22px; border-radius: 50%; border: 4px solid #cfcfd6; background: transparent; z-index: 0;
+  }
+  .circle-wrap canvas {
+    position: relative; z-index: 1; display: block; width: 100%; height: 100%; border-radius: 50%;
+    background: var(--pink-light);
+  }
+  .card .num { font-size: 0.82rem; font-weight: 700; margin: 10px 0 8px; opacity: 0.8; }
+  .card-actions { display: flex; gap: 8px; width: 100%; justify-content: center; }
+  .card-actions .btn { flex: 1; min-width: 0; padding: 10px 6px; font-size: 0.92rem; min-height: 44px; gap: 5px; }
+  .card-actions .btn svg { width: 17px; height: 17px; }
+  .btn-edit { background: var(--sage-light); color: var(--slate); }
+  .btn-delete { background: var(--white); color: var(--danger); border: 2px solid #f0cfcd; }
+  @media (max-width: 359px) {
+    .card-actions { flex-direction: column; }
+  }
+
+  .submit-panel {
+    margin-top: 26px; background: rgba(255,255,255,0.82); border-radius: var(--radius);
+    padding: 20px 16px; box-shadow: var(--shadow);
+  }
+  .submit-panel label { display: block; font-weight: 700; font-size: 0.98rem; margin-bottom: 8px; }
+  .submit-panel input[type="text"] {
+    width: 100%; font-size: 1.1rem; padding: 15px 16px; border-radius: 14px; border: 2px solid var(--sage);
+    background: var(--white); color: var(--slate); margin-bottom: 6px; outline: none;
+  }
+  .submit-panel input[type="text"]:focus { border-color: var(--slate); }
+  .submit-panel input.invalid { border-color: var(--danger); }
+  .field-error { color: var(--danger); font-size: 0.9rem; font-weight: 600; min-height: 1.2em; margin: 0 0 10px; }
+  .submit-note { text-align: center; font-size: 0.85rem; opacity: 0.7; margin: 12px 0 0; }
+
+  /* ---------- Step 3: Upload / Success ---------- */
+  .center-screen {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    min-height: 100vh; min-height: 100dvh; padding-top: max(28px, env(safe-area-inset-top));
+  }
+  .center-screen .logo-small { width: 150px; height: auto; margin-bottom: 18px; }
+  .spinner {
+    width: 64px; height: 64px; border-radius: 50%; border: 6px solid var(--pink-light); border-top-color: var(--slate);
+    animation: spin 0.9s linear infinite; margin-bottom: 22px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .center-screen h2 { font-size: clamp(1.5rem, 6vw, 2rem); margin: 0 0 10px; font-weight: 700; }
+  .center-screen p { font-size: 1.05rem; margin: 0 0 10px; max-width: 420px; line-height: 1.5; }
+  .success-icon {
+    width: 92px; height: 92px; border-radius: 50%; background: var(--sage); display: flex; align-items: center; justify-content: center;
+    margin-bottom: 20px; box-shadow: 0 10px 24px rgba(194, 210, 193, 0.7);
+  }
+  .success-icon svg { width: 48px; height: 48px; color: var(--slate); }
+  .center-screen .btn { margin-top: 22px; width: 100%; max-width: 360px; }
+
+  /* ---------- Edit modal ---------- */
+  .modal {
+    position: fixed; inset: 0; z-index: 100; background: #2f303b; color: var(--white);
+    display: flex; flex-direction: column; height: 100vh; height: 100dvh;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  }
+  .modal-head h2 { font-size: 1.1rem; margin: 0; font-weight: 700; }
+  .modal-head p { margin: 2px 0 0; font-size: 0.82rem; opacity: 0.75; }
+  .modal-stage { flex: 1; min-height: 0; position: relative; background: #26272f; overflow: hidden; }
+  .modal-stage img { display: block; max-width: 100%; }
+  .modal-controls { padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); background: #2f303b; }
+  .zoom-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .zoom-row button.icon {
+    width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(255,255,255,0.12); color: #fff;
+    font-size: 1.4rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none;
+  }
+  .zoom-row input[type="range"] {
+    flex: 1; min-width: 0; -webkit-appearance: none; appearance: none; height: 6px; border-radius: 999px;
+    background: rgba(255,255,255,0.25); outline: none;
+  }
+  .zoom-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--pink); border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+  .zoom-row input[type="range"]::-moz-range-thumb {
+    width: 24px; height: 24px; border-radius: 50%; background: var(--pink); border: 3px solid #fff;
+  }
+  .reset-btn {
+    border: none; background: transparent; color: var(--pink-light); font-weight: 700; font-size: 0.95rem;
+    padding: 8px 4px; min-height: 44px; text-decoration: underline; flex: none;
+  }
+  .modal-actions { display: flex; gap: 12px; }
+  .modal-actions .btn { flex: 1; }
+  .modal-actions .btn-secondary { background: transparent; color: #fff; border-color: rgba(255,255,255,0.4); }
+
+  /* Circular crop mask */
+  .cropper-view-box, .cropper-face { border-radius: 50%; }
+  .cropper-view-box {
+    outline: 3px solid #ffffff;
+    outline-color: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 0 0 2px var(--pink);
+  }
+  .cropper-face { background-color: #fff; }
+  .cropper-line, .cropper-point { display: none !important; }
+  .cropper-modal { background: #1d1e26; opacity: 0.62; }
+  .cropper-dashed { border-style: solid; border-color: rgba(255,255,255,0.5); }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+    background: var(--slate); color: #fff; padding: 13px 20px; border-radius: 999px; font-weight: 600; font-size: 0.95rem;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.25); z-index: 200; opacity: 0; pointer-events: none;
+    transition: opacity .25s ease, transform .25s ease; max-width: calc(100vw - 32px); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Loading overlay (reading photos) ---------- */
+  .loading {
+    position: fixed; inset: 0; z-index: 150; background: rgba(242, 219, 218, 0.85);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-weight: 700;
+  }
+</style>
+</head>
+<body>
+
+<!-- Hidden file inputs (one for first pick, one for "Add More") -->
+<input type="file" id="fileInput" multiple accept="image/*,.heic,.heif" class="hidden" aria-hidden="true" tabindex="-1">
+
+<div class="app">
+
+  <!-- ===================== STEP 1: MAIN PAGE ===================== -->
+  <section id="home">
+    <img class="home-logo" src="logo.png" alt="Stories on a Magnet logo" width="512" height="512">
+    <h1 class="home-title">Custom Circular Photo Keychains</h1>
+    <p class="home-sub">Turn your favorite photos into keepsakes</p>
+    <div class="home-actions">
+      <button type="button" class="btn btn-primary btn-lg" id="chooseBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>
+        Choose Photos
+      </button>
+      <p class="helper">Select up to 12 photos from your phone</p>
+    </div>
+    <div class="home-steps" aria-hidden="true">
+      <span>1. Choose</span><span>2. Preview &amp; adjust</span><span>3. Send</span>
+    </div>
+  </section>
+
+  <!-- ===================== STEP 2: PREVIEW PAGE ===================== -->
+  <section id="preview" class="hidden">
+    <header class="topbar">
+      <img src="logo.png" alt="Stories on a Magnet logo" width="512" height="512">
+      <div class="titles">
+        <h1>Your Keychains</h1>
+        <span class="badge" id="countBadge">0 of 12 photos</span>
+      </div>
+      <button type="button" class="btn btn-sm" id="addMoreBtn">+ Add More</button>
+    </header>
+
+    <p class="preview-hint">Each circle shows how your keychain will look. Tap <strong>Edit</strong> to adjust any photo.</p>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="submit-panel">
+      <label for="nameInput">Your Name (so we can keep your order together)</label>
+      <input type="text" id="nameInput" placeholder="Enter your name" autocomplete="name" maxlength="80" required>
+      <p class="field-error" id="nameError" aria-live="polite"></p>
+      <button type="button" class="btn btn-primary btn-lg" id="submitBtn">Submit Photos</button>
+      <p class="submit-note">Please keep this page open until you see the thank-you screen.</p>
+    </div>
+  </section>
+
+  <!-- ===================== STEP 3: UPLOADING ===================== -->
+  <section id="uploading" class="center-screen hidden" aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <h2 id="uploadingTitle">Uploading your photos...</h2>
+    <p>Please keep this page open.</p>
+  </section>
+
+  <!-- ===================== STEP 3: SUCCESS ===================== -->
+  <section id="success" class="center-screen hidden">
+    <div class="success-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+    </div>
+    <img class="logo-small" src="logo.png" alt="Stories on a Magnet logo" width="512" height="512">
+    <h2>Thank You<span id="thanksName"></span>!</h2>
+    <p id="successText">Your photos were sent.</p>
+    <p>We'll turn them into beautiful circular keychains.</p>
+    <button type="button" class="btn btn-pink btn-lg" id="moreBtn">Upload More Photos</button>
+  </section>
+
+</div>
+
+<!-- ===================== EDIT MODAL ===================== -->
+<div class="modal hidden" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <div class="modal-head">
+    <div>
+      <h2 id="editTitle">Adjust Your Photo</h2>
+      <p>Drag to move &middot; Pinch or use the slider to zoom</p>
+    </div>
+  </div>
+  <div class="modal-stage" id="editStage">
+    <img id="editImage" alt="Photo to crop">
+  </div>
+  <div class="modal-controls">
+    <div class="zoom-row">
+      <button type="button" class="icon" id="zoomOutBtn" aria-label="Zoom out">&minus;</button>
+      <input type="range" id="zoomSlider" min="0" max="100" step="0.5" value="0" aria-label="Zoom">
+      <button type="button" class="icon" id="zoomInBtn" aria-label="Zoom in">+</button>
+      <button type="button" class="reset-btn" id="resetBtn">Reset</button>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" id="cancelEditBtn">Cancel</button>
+      <button type="button" class="btn btn-pink" id="saveEditBtn">Save Crop</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="loading hidden" id="loading"><div class="spinner" aria-hidden="true"></div><span id="loadingText">Getting your photos ready...</span></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------- config
+  var MAX_PHOTOS = 12;
+  var OUTPUT_SIZE = 1000;      // final square JPEG size
+  var JPEG_QUALITY = 0.90;
+  var PREVIEW_SIZE = 420;      // circular preview canvas resolution
+  var UPLOAD_URL = "https://script.google.com/macros/s/AKfycbyRX1YdjnGHm94M2LCFg8Wq4XCjPLguCZxTucwlH5J05tfGQwUnqi2WoMmo0XKmnjt3/exec?name=";
+  var MAX_ZOOM_FACTOR = 4;     // slider max = 4x the minimum zoom
+
+  // ---------------------------------------------------------------- state
+  // Each photo: { id, blob, url, width, height, crop: {x,y,size} in original pixels, edited }
+  var photos = [];
+  var nextId = 1;
+  var cropper = null;
+  var editingPhoto = null;
+  var minRatio = 1;
+  var submitting = false;
+
+  // ---------------------------------------------------------------- elements
+  var $ = function (id) { return document.getElementById(id); };
+  var home = $("home"), preview = $("preview"), uploading = $("uploading"), success = $("success");
+  var fileInput = $("fileInput"), grid = $("grid"), countBadge = $("countBadge");
+  var addMoreBtn = $("addMoreBtn"), nameInput = $("nameInput"), nameError = $("nameError");
+  var submitBtn = $("submitBtn"), editModal = $("editModal"), editImage = $("editImage");
+  var zoomSlider = $("zoomSlider"), toastEl = $("toast"), loading = $("loading");
+
+  // ---------------------------------------------------------------- helpers
+  function show(el) { el.classList.remove("hidden"); }
+  function hide(el) { el.classList.add("hidden"); }
+  function showScreen(which) {
+    [home, preview, uploading, success].forEach(function (s) { hide(s); });
+    show(which);
+    window.scrollTo(0, 0);
+  }
+  var toastTimer = null;
+  function toast(msg, ms) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, ms || 3200);
+  }
+  function setLoading(on, text) {
+    if (text) $("loadingText").textContent = text;
+    if (on) show(loading); else hide(loading);
+  }
+
+  function isHeic(file) {
+    var t = (file.type || "").toLowerCase();
+    var n = (file.name || "").toLowerCase();
+    return t === "image/heic" || t === "image/heif" || /\.(heic|heif)$/.test(n);
+  }
+
+  // Load an image element from a URL
+  function loadImage(url) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error("decode failed")); };
+      img.src = url;
+    });
+  }
+
+  // Lazily load heic2any only if an iPhone HEIC photo can't be displayed natively
+  var heicLibPromise = null;
+  function loadHeicLib() {
+    if (window.heic2any) return Promise.resolve(window.heic2any);
+    if (!heicLibPromise) {
+      heicLibPromise = new Promise(function (resolve, reject) {
+        var s = document.createElement("script");
+        s.src = "https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/heic2any.min.js";
+        s.onload = function () { resolve(window.heic2any); };
+        s.onerror = function () { reject(new Error("heic2any failed to load")); };
+        document.head.appendChild(s);
+      });
+    }
+    return heicLibPromise;
+  }
+
+  // Normalize orientation using createImageBitmap when available, so sideways phone photos show upright.
+  function normalizeOrientation(blob) {
+    if (!window.createImageBitmap) return Promise.resolve(blob);
+    return createImageBitmap(blob, { imageOrientation: "from-image" }).then(function (bmp) {
+      var c = document.createElement("canvas");
+      c.width = bmp.width; c.height = bmp.height;
+      c.getContext("2d").drawImage(bmp, 0, 0);
+      if (bmp.close) bmp.close();
+      return new Promise(function (resolve) {
+        c.toBlob(function (out) { resolve(out || blob); }, "image/jpeg", 0.95);
+      });
+    }).catch(function () { return blob; });
+  }
+
+  // Turn a selected File into a displayable blob + dimensions
+  function prepareFile(file) {
+    var blob = file;
+    var url = URL.createObjectURL(blob);
+    return loadImage(url).catch(function (err) {
+      URL.revokeObjectURL(url);
+      if (!isHeic(file)) throw err;
+      setLoading(true, "Converting iPhone photo...");
+      return loadHeicLib().then(function (heic2any) {
+        return heic2any({ blob: file, toType: "image/jpeg", quality: 0.95 });
+      }).then(function (converted) {
+        blob = Array.isArray(converted) ? converted[0] : converted;
+        url = URL.createObjectURL(blob);
+        return loadImage(url);
+      });
+    }).then(function (img) {
+      // Re-encode through canvas so EXIF orientation is baked in and later crops match the preview
+      return normalizeOrientation(blob).then(function (normalized) {
+        if (normalized !== blob) {
+          URL.revokeObjectURL(url);
+          blob = normalized;
+          url = URL.createObjectURL(blob);
+          return loadImage(url);
+        }
+        return img;
+      });
+    }).then(function (img) {
+      return { blob: blob, url: url, width: img.naturalWidth, height: img.naturalHeight, img: img };
+    });
+  }
+
+  function centerCrop(w, h) {
+    var size = Math.min(w, h);
+    return { x: (w - size) / 2, y: (h - size) / 2, size: size };
+  }
+
+  // Draw a photo's current crop into a square canvas
+  function drawCrop(photo, canvas, size) {
+    canvas.width = size; canvas.height = size;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, size, size);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    var c = photo.crop;
+    var img = photo.img;
+    // Guard against rounding that would read past the edge
+    var sx = Math.max(0, Math.min(c.x, photo.width - 1));
+    var sy = Math.max(0, Math.min(c.y, photo.height - 1));
+    var sw = Math.min(c.size, photo.width - sx);
+    var sh = Math.min(c.size, photo.height - sy);
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, size, size);
+  }
+
+  // ---------------------------------------------------------------- rendering
+  function renderGrid() {
+    grid.innerHTML = "";
+    photos.forEach(function (photo, i) {
+      var card = document.createElement("div");
+      card.className = "card";
+      card.dataset.id = photo.id;
+
+      var wrap = document.createElement("div");
+      wrap.className = "circle-wrap";
+      var canvas = document.createElement("canvas");
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", "Circular preview of photo " + (i + 1));
+      drawCrop(photo, canvas, PREVIEW_SIZE);
+      wrap.appendChild(canvas);
+
+      var num = document.createElement("div");
+      num.className = "num";
+      num.textContent = "Photo " + (i + 1) + (photo.edited ? " · Edited" : "");
+
+      var actions = document.createElement("div");
+      actions.className = "card-actions";
+
+      var editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "btn btn-edit";
+      editBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>Edit';
+      editBtn.setAttribute("aria-label", "Edit photo " + (i + 1));
+      editBtn.addEventListener("click", function () { openEditor(photo); });
+
+      var delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "btn btn-delete";
+      delBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>Delete';
+      delBtn.setAttribute("aria-label", "Delete photo " + (i + 1));
+      delBtn.addEventListener("click", function () { deletePhoto(photo.id); });
+
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+      card.appendChild(wrap);
+      card.appendChild(num);
+      card.appendChild(actions);
+      grid.appendChild(card);
+    });
+
+    var n = photos.length;
+    countBadge.textContent = n + " of " + MAX_PHOTOS + " photo" + (n === 1 && MAX_PHOTOS === 1 ? "" : "s");
+    var full = n >= MAX_PHOTOS;
+    addMoreBtn.disabled = full;
+    addMoreBtn.textContent = full ? "12 Max" : "+ Add More";
+  }
+
+  function deletePhoto(id) {
+    var idx = photos.findIndex(function (p) { return p.id === id; });
+    if (idx === -1) return;
+    var p = photos[idx];
+    URL.revokeObjectURL(p.url);
+    photos.splice(idx, 1);
+    if (photos.length === 0) {
+      showScreen(home);
+    } else {
+      renderGrid();
+    }
+    toast("Photo removed");
+  }
+
+  // ---------------------------------------------------------------- file selection
+  function handleFiles(fileList) {
+    var files = Array.prototype.slice.call(fileList || []);
+    if (!files.length) return;
+
+    var room = MAX_PHOTOS - photos.length;
+    var overLimit = files.length > room;
+    var accepted = files.slice(0, Math.max(0, room));
+
+    if (!accepted.length) {
+      toast("You can upload up to 12 photos per order.");
+      return;
+    }
+
+    setLoading(true, "Getting your photos ready...");
+    var failed = 0;
+    var chain = Promise.resolve();
+    accepted.forEach(function (file) {
+      chain = chain.then(function () {
+        return prepareFile(file).then(function (res) {
+          photos.push({
+            id: nextId++,
+            blob: res.blob,
+            url: res.url,
+            img: res.img,
+            width: res.width,
+            height: res.height,
+            crop: centerCrop(res.width, res.height),
+            edited: false
+          });
+        }).catch(function () { failed++; });
+      });
+    });
+
+    chain.then(function () {
+      setLoading(false);
+      if (photos.length) {
+        renderGrid();
+        showScreen(preview);
+      }
+      if (overLimit) {
+        toast("You can upload up to 12 photos per order.");
+      } else if (failed) {
+        toast(failed === 1 ? "One photo couldn't be opened. Please try a different photo." : failed + " photos couldn't be opened. Please try different photos.");
+      }
+    });
+  }
+
+  fileInput.addEventListener("change", function () {
+    handleFiles(fileInput.files);
+    fileInput.value = ""; // allow re-selecting the same photo later
+  });
+  $("chooseBtn").addEventListener("click", function () { fileInput.click(); });
+  addMoreBtn.addEventListener("click", function () {
+    if (photos.length >= MAX_PHOTOS) { toast("You can upload up to 12 photos per order."); return; }
+    fileInput.click();
+  });
+
+  // ---------------------------------------------------------------- editor
+  function currentRatio() {
+    if (!cropper) return minRatio;
+    var d = cropper.getImageData();
+    return d.naturalWidth ? d.width / d.naturalWidth : minRatio;
+  }
+  function syncSlider() {
+    var r = currentRatio() / minRatio; // 1 .. MAX_ZOOM_FACTOR
+    var pct = (r - 1) / (MAX_ZOOM_FACTOR - 1) * 100;
+    zoomSlider.value = Math.max(0, Math.min(100, pct));
+  }
+  function setZoomFromSlider() {
+    if (!cropper) return;
+    var pct = parseFloat(zoomSlider.value) / 100;
+    var target = minRatio * (1 + pct * (MAX_ZOOM_FACTOR - 1));
+    cropper.zoomTo(target);
+  }
+
+  function restoreCrop(photo) {
+    if (!cropper) return;
+    var box = cropper.getCropBoxData();
+    var ratio = box.width / photo.crop.size;
+    cropper.zoomTo(ratio);
+    box = cropper.getCropBoxData();
+    cropper.setCanvasData({
+      left: box.left - photo.crop.x * ratio,
+      top: box.top - photo.crop.y * ratio
+    });
+  }
+
+  function openEditor(photo) {
+    if (!window.Cropper) { toast("The editor couldn't load. Please check your connection and try again."); return; }
+    editingPhoto = photo;
+    clearTimeout(toastTimer);
+    toastEl.classList.remove("show");
+    show(editModal);
+    document.body.style.overflow = "hidden";
+
+    if (cropper) { cropper.destroy(); cropper = null; }
+
+    // Always start from the ORIGINAL full photo (not a previously cropped version)
+    editImage.onload = function () {
+      editImage.onload = null;
+      cropper = new Cropper(editImage, {
+        aspectRatio: 1,
+        viewMode: 1,
+        dragMode: "move",
+        autoCropArea: 0.92,
+        zoomOnTouch: true,
+        zoomOnWheel: true,
+        guides: false,
+        center: true,
+        background: false,
+        highlight: false,
+        cropBoxMovable: false,
+        cropBoxResizable: false,
+        toggleDragModeOnDblclick: false,
+        ready: function () {
+          var d = cropper.getImageData();
+          minRatio = d.naturalWidth ? d.width / d.naturalWidth : 1;
+          if (photo.edited) {
+            // Restore the previous crop on top of the ORIGINAL image:
+            // zoom so the saved square fills the (fixed) crop circle, then line it up.
+            restoreCrop(photo);
+          }
+          syncSlider();
+        },
+        zoom: function (e) {
+          var next = e.detail.ratio;
+          if (next > minRatio * MAX_ZOOM_FACTOR) {
+            e.preventDefault();
+            cropper.zoomTo(minRatio * MAX_ZOOM_FACTOR);
+          }
+          setTimeout(syncSlider, 0);
+        },
+        cropend: syncSlider
+      });
+    };
+    editImage.src = photo.url;
+    if (editImage.complete && editImage.naturalWidth) {
+      // Cached image: onload may not fire again
+      editImage.onload();
+    }
+  }
+
+  function closeEditor() {
+    if (cropper) { cropper.destroy(); cropper = null; }
+    editImage.removeAttribute("src");
+    editingPhoto = null;
+    hide(editModal);
+    document.body.style.overflow = "";
+  }
+
+  zoomSlider.addEventListener("input", setZoomFromSlider);
+  $("zoomInBtn").addEventListener("click", function () {
+    zoomSlider.value = Math.min(100, parseFloat(zoomSlider.value) + 8); setZoomFromSlider();
+  });
+  $("zoomOutBtn").addEventListener("click", function () {
+    zoomSlider.value = Math.max(0, parseFloat(zoomSlider.value) - 8); setZoomFromSlider();
+  });
+  $("resetBtn").addEventListener("click", function () {
+    if (!cropper || !editingPhoto) return;
+    cropper.reset(); // back to the default centered crop
+    syncSlider();
+  });
+  $("cancelEditBtn").addEventListener("click", closeEditor);
+  $("saveEditBtn").addEventListener("click", function () {
+    if (!cropper || !editingPhoto) { closeEditor(); return; }
+    var d = cropper.getData(true); // rounded, relative to original image pixels
+    var size = Math.max(1, Math.min(d.width, d.height));
+    editingPhoto.crop = {
+      x: Math.max(0, d.x),
+      y: Math.max(0, d.y),
+      size: size
+    };
+    editingPhoto.edited = true;
+    closeEditor();
+    renderGrid();
+  });
+
+  // ---------------------------------------------------------------- submit
+  function cleanName(s) {
+    return (s || "").replace(/\s+/g, " ").trim().slice(0, 80);
+  }
+
+  function renderAllJpegs() {
+    var out = [];
+    var chain = Promise.resolve();
+    photos.forEach(function (photo) {
+      chain = chain.then(function () {
+        var canvas = document.createElement("canvas");
+        drawCrop(photo, canvas, OUTPUT_SIZE);
+        out.push(canvas.toDataURL("image/jpeg", JPEG_QUALITY));
+        canvas.width = 0; canvas.height = 0;
+        // yield to the UI thread between photos
+        return new Promise(function (r) { setTimeout(r, 0); });
+      });
+    });
+    return chain.then(function () { return out; });
+  }
+
+  function submit() {
+    if (submitting) return;
+    var name = cleanName(nameInput.value);
+    nameError.textContent = "";
+    nameInput.classList.remove("invalid");
+
+    if (!photos.length) { toast("Please choose at least one photo."); showScreen(home); return; }
+    if (!name) {
+      nameError.textContent = "Please enter your name.";
+      nameInput.classList.add("invalid");
+      nameInput.focus();
+      return;
+    }
+
+    submitting = true;
+    submitBtn.disabled = true;
+    var n = photos.length;
+    $("uploadingTitle").textContent = "Uploading " + n + " photo" + (n === 1 ? "" : "s") + "... Please keep this page open.";
+    showScreen(uploading);
+
+    renderAllJpegs().then(function (base64Array) {
+      var url = UPLOAD_URL + encodeURIComponent(name + " (Keychains)");
+      // mode "no-cors" + text/plain body matches the existing magnet-upload app.
+      return fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(base64Array)
+      });
+    }).then(function () {
+      // Opaque no-cors response: give Apps Script a moment to finish writing to Drive
+      return new Promise(function (r) { setTimeout(r, 1500); });
+    }).then(function () {
+      $("thanksName").textContent = ", " + name;
+      $("successText").textContent = n === 1 ? "Your photo was sent." : "Your " + n + " photos were sent.";
+      showScreen(success);
+    }).catch(function () {
+      showScreen(preview);
+      toast("Something went wrong while sending. Please check your connection and try again.", 4500);
+    }).then(function () {
+      submitting = false;
+      submitBtn.disabled = false;
+    });
+  }
+
+  submitBtn.addEventListener("click", submit);
+  nameInput.addEventListener("input", function () {
+    if (nameInput.value.trim()) { nameError.textContent = ""; nameInput.classList.remove("invalid"); }
+  });
+  nameInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); nameInput.blur(); }
+  });
+
+  // ---------------------------------------------------------------- reset for another order
+  function resetAll() {
+    photos.forEach(function (p) { URL.revokeObjectURL(p.url); });
+    photos = [];
+    nameInput.value = "";
+    nameError.textContent = "";
+    nameInput.classList.remove("invalid");
+    fileInput.value = "";
+    grid.innerHTML = "";
+    showScreen(home);
+  }
+  $("moreBtn").addEventListener("click", resetAll);
+})();
+</script>
+</body>
+</html>
